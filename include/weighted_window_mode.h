@@ -8,14 +8,13 @@
 
 
 // 全局常量（可放在头文件中）
-const float RESOLUTION = 0.05;
-const float HISTORY_WEIGHT = 0.1;
+const float RESOLUTION = 0.1;
+const float HISTORY_WEIGHT = 0.35;
 const float B_HIGH = 0.2;
 const float B_LOW = 0.1;
 const float SPEED_THD = 20.0;  
 const float ANGLE_THD = 0.1;
-const int BIAS_THD = 15;
-const int FREQ_THD = 50;
+const float BIAS_THD = 1.5f;
 
 struct MovingWindow
 {
@@ -121,7 +120,8 @@ inline void WeightedWindows::calShortWindowMode(MovingWindow& window) {
     int max1 = frequencies[0]; // 最高频率
     int max2 = (frequencies.size() >= 2) ? frequencies[1] : -1; // 第二高频率（若存在）
 
-    if(max1-max2>BIAS_THD){
+    if((float)max1/(float)max2 > BIAS_THD){
+        // std::cout << "test:!!!!!!:" << (float)max1/(float)max2 << std::endl;
         // 4. 找到对应频率的元素（可能有多个元素同频，这里取第一个）
         for (const auto& pair : window.frequency) {
             if (pair.second == max1) {
@@ -148,9 +148,6 @@ inline float WeightedWindows::computeWeightedMode() {
         a3 = delta*(1-HISTORY_WEIGHT);
     }
     float result = last_result_;
-    // if(long_window_.mode > FREQ_THD){
-    //     result = HISTORY_WEIGHT*last_result_ + a2*long_window_.mode + a3*short_window_.mode;
-    // }
     result = HISTORY_WEIGHT*last_result_ + a2*long_window_.mode + a3*short_window_.mode;
     last_result_ = result;
     return result;
