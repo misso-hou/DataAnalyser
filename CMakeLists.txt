@@ -6,6 +6,7 @@ project(test)
 find_package(Python3 COMPONENTS Interpreter Development)
 find_package(pybind11 REQUIRED)
 find_package(matplotlibcpp17 REQUIRED)
+find_package(Eigen3 REQUIRED)
 
 # 设置 C++ 标准
 set(CMAKE_CXX_STANDARD 17)
@@ -23,10 +24,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 
 #在指定位置生成执行程序
-add_executable(${PROJECT_NAME} src/data_play.cpp src/animation.cpp)
-# set_target_properties(${PROJECT_NAME} PROPERTIES
-#     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_OUTPUT_DIRECTORY}"
-# )
+file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+add_executable(${PROJECT_NAME} ${SRC_FILES})
 
 #链接自身头文件
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -35,6 +34,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/i
 target_link_libraries(${PROJECT_NAME} ${Python3_LIBRARIES} pybind11::embed
                       matplotlibcpp17::matplotlibcpp17)
 target_link_libraries(${PROJECT_NAME} ${OpenCV_LIBS})
+target_link_libraries(${PROJECT_NAME} Eigen3::Eigen)
 
 #链接其他头文件
 target_include_directories(${PROJECT_NAME} PUBLIC  ${Python3_INCLUDE_DIRS})

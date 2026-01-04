@@ -10,6 +10,7 @@
 
 #include <matplotlibcpp17/pyplot.h>
 #include "weighted_window_mode.h"
+#include "observer.h"
 
 #include <algorithm>
 #include <vector>
@@ -237,9 +238,7 @@ void SetParam(int argc, char *argv[]) {
 /**
  *@brief:csv数据提取
  */
-void ExtractData() {
-  //数据文件路径
-  string data_file = "../data/test_data.csv";
+void ExtractData(const string& data_file) {
   //数据提取
   data_mat_ = RowDataReader(data_file, 1, 1);
   data_length_ = data_mat_.size();
@@ -281,33 +280,72 @@ float LowPassFilter02(const float& data,const float& alpha) {
  * 文件夹默认为csv文件不带后缀序号
  * csv文件内部默认只有一组数据
  */
+// int main(int argc, char *argv[]) {
+//   WeightedWindows windows(2000,400);
+//   pybind11::scoped_interpreter guard{};
+//   SetParam(argc, argv);
+//   string data_file = "../data/test_data.csv";
+//   ExtractData(data_file);
+//   Animator->InitializePlt();
+//   for (int i = start_index_; i < data_length_;)  //数据行遍历
+//   {
+//     //键盘控制
+//     if (!KeyboardCtrl(i)) break;
+//     int64_t start_time = TimeToolKit::TimeSpecSysCurrentMs();
+//     auto data_row = data_mat_[i];
+//     auto filter_torque01 = LowPassFilter01(data_row[1],0.05);
+//     auto filter_torque02 = LowPassFilter02(data_row[1],0.1);
+//     data_row.push_back(filter_torque01);
+//     data_row.push_back(filter_torque02);
+//     data_row[0]*=2;
+//     auto mode = windows.getWeightedMode(filter_torque02,data_row[2],data_row[0]);
+//     // cout << "debug 02: tick->" << i << "; mode:" << mode << endl;
+//     data_row.push_back(mode);
+//     Animator->SetData(data_row);
+//     /*------动画显示-----*/
+//     Animator->ModeMonitor(600);
+//     auto freq01 = windows.GetLongFreqency();
+//     // Animator->BarPlot01(freq01);
+//     auto freq02 = windows.GetShortFreqency();
+//     Animator->BarPlot01(freq01,freq02);
+//     int64_t end_time = TimeToolKit::TimeSpecSysCurrentMs();
+//     int64_t remaining_T = cycle_time_ - (end_time - start_time);
+//     if (remaining_T > 0) {
+//       this_thread::sleep_for(chrono::milliseconds(remaining_T));
+//     }
+//     if (!back_) i++;
+//     erase_ = false;
+//   }
+//   return 0;
+//   pybind11::finalize_interpreter();
+// }
+
+
 int main(int argc, char *argv[]) {
-  WeightedWindows windows(2000,400);
+  drive::control::BrakeTorqueObserver observer;
   pybind11::scoped_interpreter guard{};
   SetParam(argc, argv);
-  ExtractData();
+  //数据文件路径
+  string data_file = "../data/test01.csv";
+  ExtractData(data_file);
   Animator->InitializePlt();
   for (int i = start_index_; i < data_length_;)  //数据行遍历
   {
     //键盘控制
     if (!KeyboardCtrl(i)) break;
     int64_t start_time = TimeToolKit::TimeSpecSysCurrentMs();
-    auto data_row = data_mat_[i];
-    auto filter_torque01 = LowPassFilter01(data_row[1],0.05);
-    auto filter_torque02 = LowPassFilter02(data_row[1],0.1);
-    data_row.push_back(filter_torque01);
-    data_row.push_back(filter_torque02);
-    data_row[0]*=2;
-    auto mode = windows.getWeightedMode(filter_torque02,data_row[2],data_row[0]);
-    // cout << "debug 02: tick->" << i << "; mode:" << mode << endl;
-    data_row.push_back(mode);
-    Animator->SetData(data_row);
+    float ebs_cmd = data_mat_[i][0];                  //color:RED
+    float brake_pressure = data_mat_[i][1];     //color:orange
+    float acc_mes = data_mat_[i][2];                  //color:yellow
+    float control_acc = data_mat_[i][3];
+    float v = data_mat_[i][5];
+    vector<float> plot_data{ebs_cmd,brake_pressure,acc_mes};
+    auto brake_gain = observer.estimateBrakeGain(v,acc_mes,brake_pressure*100); //color:GREEN
+    // cout << "debug 02: tick->" << i << "; plot:" << brake_gain << endl;
+    plot_data.push_back(brake_gain);
+    Animator->SetData(plot_data);
     /*------动画显示-----*/
-    Animator->Monitor(600);
-    auto freq01 = windows.GetLongFreqency();
-    // Animator->BarPlot01(freq01);
-    auto freq02 = windows.GetShortFreqency();
-    Animator->BarPlot01(freq01,freq02);
+    Animator->BrakeMonitor(600);
     int64_t end_time = TimeToolKit::TimeSpecSysCurrentMs();
     int64_t remaining_T = cycle_time_ - (end_time - start_time);
     if (remaining_T > 0) {
